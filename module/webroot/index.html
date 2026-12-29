@@ -211,6 +211,7 @@ h1{animation:sweep .8s cubic-bezier(.25,.7,.25,1) both}
     <div class="row"><div class="t"><b>Follow 3.5 mm jack (experimental)</b><span>also follow the headphone jack when no USB DAC is used. Needs a mode that changes the jack rate, such as bypass-offload. Tested on one phone</span></div><label class="sw"><input type="checkbox" data-key="jack"><i></i></label></div>
     <div class="row"><div class="t"><b>Unlock extended sample rates (jack)</b><span>lets the 3.5 mm jack be asked for 352.8 and 384 kHz, and shows those two buttons on the Rate tab. The jack lists no rates, so it is a trial; it worked on an LG V30+. USB DACs always use the rates they list</span></div><label class="sw"><input type="checkbox" data-key="extended"><i></i></label></div>
     <div class="row"><div class="t"><b>Fast detection</b><span>pauses sooner after a track starts; uses a bit more CPU</span></div><label class="sw"><input type="checkbox" data-key="fast"><i></i></label></div>
+    <div class="row"><div class="t"><b>Wait for events</b><span>experimental: sleeps until a player opens a new track instead of polling all the time; less CPU. Not used with per-output profiles</span></div><label class="sw"><input type="checkbox" data-key="events"><i></i></label></div>
   </div>
 </section>
 
@@ -343,7 +344,7 @@ const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
 
 /* ---- command bridge: KernelSU/APatch WebUI API, or a simulated one for previews ---- */
 let demo = !(window.ksu && typeof window.ksu.exec === "function");
-const mock = { rate: 96000, bits: "32", mode: "bypass-offload-safer", boot_apply: 1, auto: 0, drc: 0, pause: 1, fast: 0, volsteps: "", volsteps_live: "", jack: 0, extended: 0, unlocker: 0, lockseen: 1, profiles: 0, prof_usb: "", prof_jack: "", prof_bt: "", prof_other: "", pause_delay: "1.5" };
+const mock = { rate: 96000, bits: "32", mode: "bypass-offload-safer", boot_apply: 1, auto: 0, drc: 0, pause: 1, fast: 0, events: 0, volsteps: "", volsteps_live: "", jack: 0, extended: 0, unlocker: 0, lockseen: 1, profiles: 0, prof_usb: "", prof_jack: "", prof_bt: "", prof_other: "", pause_delay: "1.5" };
 function mockExec(cmd) {
   if (/module\.prop/.test(cmd)) return "version=v0.7.1 (preview)";
   const pm = cmd.match(/bprate profile (usb|jack|bt|other) (\S+)(?: (\S+))?/);
@@ -355,7 +356,7 @@ function mockExec(cmd) {
   if (m) {
     const [, a, b] = m;
     if (/^\d+$/.test(a)) { mock.rate = +a; return "Applied " + a + " Hz"; }
-    if (["auto", "boot", "drc", "pause", "fast", "jack", "extended", "profiles"].includes(a)) {
+    if (["auto", "boot", "drc", "pause", "fast", "events", "jack", "extended", "profiles"].includes(a)) {
       const key = a === "boot" ? "boot_apply" : a;
       if (a === "pause" && /^[\d.]+$/.test(b)) { mock.pause_delay = b; mock.pause = 1; } else mock[key] = b === "on" ? 1 : 0;
       return a + " " + b;
@@ -414,7 +415,7 @@ function paint() {
   $("#unlockNote").hidden = !(S.unlocker === "0" && S.lockseen === "1") || unlockHidden();
   $("#stateOut").textContent = "Rate: " + S.rate + " Hz (" + S.bits + "-bit)\nMode: --" + S.mode +
     "\nAuto-follow: " + (S.auto === "1" ? "on" : "off") + " | Boot: " + (S.boot_apply === "1" ? "on" : "off") +
-    "\nPause: " + (S.pause === "1" ? "on, " + S.pause_delay + (S.pause_delay === "auto" ? "" : " s") : "off") + " | Fast: " + (S.fast === "1" ? "on" : "off") +
+    "\nPause: " + (S.pause === "1" ? "on, " + S.pause_delay + (S.pause_delay === "auto" ? "" : " s") : "off") + " | Fast: " + (S.fast === "1" ? "on" : "off") + " | Events: " + (S.events === "1" ? "on" : "off") +
     "\nDRC: " + (S.drc === "1" ? "on" : "off") +
     "\nProfiles: " + (S.profiles === "1" ? "on" : "off") + (S.profiles === "1" ? " (usb " + (S.prof_usb || "-") + ", jack " + (S.prof_jack || "-") + ", bluetooth " + (S.prof_bt || "-") + ", other " + (S.prof_other || "-") + ")" : "");
 }

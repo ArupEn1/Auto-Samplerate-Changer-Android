@@ -313,6 +313,10 @@ resume_wait() {
   _rn=0; while [ $_rn -lt 60 ]; do dac_listed && { echo "when the DAC was listed"; return; }; nap 0.1; _rn=$((_rn+1)); done
   echo "without the DAC being listed (timeout)"
 }
+# The pause setting as text for messages: "1.5 s", or "auto" (resume when the DAC is listed again)
+pause_text() { case "$(pause_delay)" in auto) echo "auto: until the DAC is back" ;; *) echo "$(pause_delay) s" ;; esac; }
+# true if this shell's read takes a timeout (-t). Android's mksh and busybox ash do; a strictly POSIX sh does not, and bprate events then keeps polling.
+read_t_ok() { ( read -r -t 1 _rt < /dev/null ) 2>/dev/null; [ $? -le 1 ]; }
 # true for a log line that means a player opened a new audio track (bprate events on)
 track_event() { case "$1" in *"notificationFrames to"*) return 0 ;; *) return 1 ;; esac; }
 # Send a transport command to the active media session: pause|play (falls back to a media key event).

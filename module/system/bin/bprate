@@ -18,7 +18,7 @@ case "$1" in
   ""|status)
     echo "Mixer rate setting: $(cat $STATE/rate 2>/dev/null) Hz, $(sr_bits)-bit, mode $(sr_flags)"
     echo "Apply at boot: $(onoff boot_apply) | Auto-follow: $(onoff auto) | DRC (compression, not bit-perfect): $(onoff drc)"
-    echo "Pause around rate switches: $(onoff pause) ($(pause_delay) s) | Fast detection: $(onoff fast) | Wait for events: $(onoff events)"
+    echo "Pause around rate switches: $(onoff pause) ($(pause_text)) | Fast detection: $(onoff fast) | Wait for events: $(onoff events)"
     echo "Extended jack rates (352.8/384 kHz): $(onoff extended)"
     echo "Per-output profiles: $(onoff profiles)$(profiles_on && echo " (usb=$(prof_get usb) jack=$(prof_get jack) bt=$(prof_get bt) other=$(prof_get other))")"
     echo "Generated policy mounted: $(grep -c audio_policy /proc/mounts) mount(s) mention audio_policy"
@@ -44,7 +44,7 @@ case "$1" in
     case "$2" in on) touch "$STATE/drc"; R=$(cat "$STATE/rate"); echo "DRC ON (louder, compressed; not bit-perfect)" ;; off) rm -f "$STATE/drc"; R=$(cat "$STATE/rate"); echo "DRC OFF (default)" ;; *) echo "Usage: bprate drc on|off"; exit 1 ;; esac ;;
   pause)
     case "$2" in
-      on)  touch "$STATE/pause"; echo "Pause/resume around rate switches ON ($(pause_delay) s)"; exit 0 ;;
+      on)  touch "$STATE/pause"; echo "Pause/resume around rate switches ON ($(pause_text))"; exit 0 ;;
       off) rm -f "$STATE/pause"; echo "Pause/resume around rate switches OFF"; exit 0 ;;
       auto) echo auto > "$STATE/pause_delay"; touch "$STATE/pause"; echo "Pause/resume ON: resumes as soon as the DAC is back"; exit 0 ;;
       [0-9]|[0-9].[0-9]|[0-9].[0-9][0-9]) echo "$2" > "$STATE/pause_delay"; touch "$STATE/pause"; echo "Pause delay set to $2 s (pause/resume ON)"; exit 0 ;;
@@ -89,7 +89,7 @@ case "$1" in
     esac ;;
   events)
     case "$2" in
-      on)  touch "$STATE/events"; echo "Wait for events ON: auto-follow sleeps until a player opens a new audio track instead of polling all the time (less CPU use). If switches come late on your phone, turn it off."; exit 0 ;;
+      on)  touch "$STATE/events"; echo "Wait for events ON: auto-follow sleeps until a player opens a new audio track instead of polling all the time (less CPU use). Not used while per-output profiles are on. If switches come late on your phone, turn it off."; exit 0 ;;
       off) rm -f "$STATE/events"; echo "Wait for events OFF (default: polling)"; exit 0 ;;
       *)   echo "Usage: bprate events on|off"; exit 1 ;;
     esac ;;

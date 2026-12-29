@@ -281,7 +281,11 @@ check "resume_wait auto: resumes at once when the DAC is listed" "$(resume_wait)
 POLICY_DUMP_FILE=$T/empty.txt; check "resume_wait auto: gives up after 60 tries" "$(resume_wait)|$(wc -l < "$T/nap.log" | tr -d ' ')" "without the DAC being listed (timeout)|60"
 echo 2 > "$BP_STATE/pause_delay"; : > "$T/nap.log"; check "resume_wait: a number is still a fixed wait" "$(resume_wait)|$(cat "$T/nap.log")" "after 2 s|2"
 unset -f nap; nap() { sleep "$1" 2>/dev/null || sleep 1; }; unset BP_ASOUND POLICY_DUMP_FILE
+echo auto > "$BP_STATE/pause_delay"; check "pause_text: auto" "$(pause_text)" "auto: until the DAC is back"
+echo 2 > "$BP_STATE/pause_delay"; check "pause_text: seconds" "$(pause_text)" "2 s"
 # bprate events: which log line counts as a new track
+check "read_t_ok prints nothing, whatever the shell" "$(read_t_ok 2>&1; echo done)" "done"
+has "webui has the events switch" "$(cat "$HERE/../module/webroot/index.html")" 'data-key="events"'
 track_event "D/AudioFlinger(20367): Client defaulted notificationFrames to 5512 for frameCount 11025" && ok "track_event: new audio track" || bad "track_event (new track)"
 track_event "I/AudioFlinger(20367): systemReady" && bad "track_event ignores other lines" || ok "track_event ignores other lines"
 unset BP_MODDIR BP_STATE

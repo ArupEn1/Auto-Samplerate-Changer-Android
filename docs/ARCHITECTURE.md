@@ -72,7 +72,8 @@ Offsets from the `SRate` token: `+4` = `G db`, `+8` = `PortVol dB`. Format codes
 loop while $STATE/auto exists:
   probe -> write status file
   if no active single-rate track: sleep 1 s
-  (bprate events on: after 6 quiet polls, sleep until logcat shows AudioFlinger opening a new track, or 5 s)
+  (bprate events on, profiles off: after 6 quiet polls, sleep until logcat shows AudioFlinger opening a new track, or about 5 s.
+   Uses `read -t`, which is not POSIX; without it the loop keeps polling)
   want = pick_rate(track rate, DAC rates)   # same rate, else x2/x4/x8 if the DAC lists it
   if want != configured rate: need 2 consecutive readings (~0.5-0.8 s)
   apply_rate(want)  # regenerate overlay from pristine copies, `setprop ctl.restart audioserver`
