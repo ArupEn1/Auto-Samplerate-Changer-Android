@@ -20,8 +20,9 @@ You do not need a terminal to use Auto Samplerate Changer: everything below is a
 | `bprate mode <name>` | Choose the backend mode: `bypass-offload-safer` (default), `bypass-offload`, `usb-only`, `safest`, `safest-auto`, `safe`, `legacy`, `offload`, `offload-safer`, `offload-direct`, `offload-hifi-playback`. |
 | `bprate bits 16\|24\|32\|float` | Bit depth (32 is the default). |
 | `bprate boot on\|off` | Re-apply the saved mode and rate at every boot. |
-| `bprate pause on\|off\|<seconds>` | Pause the player just before a rate switch and resume afterwards (default on, 1.5 s). |
+| `bprate pause on\|off\|auto\|<seconds>` | Pause the player just before a rate switch and resume afterwards (default on, 1.5 s). `auto` resumes as soon as Android lists the DAC again. |
 | `bprate fast on\|off` | Detect a new track's rate sooner (a bit more CPU use). |
+| `bprate events on\|off` | Experimental: sleep until a player opens a new audio track instead of polling all the time (less CPU use). Off by default; still polls about every 5 s as a fallback, so the status line refreshes that often too. Not used while per-output profiles are on. Needs a shell whose `read` takes `-t` (Android's does). |
 | `bprate jack on\|off` | Experimental: also follow the 3.5 mm headphone jack when no USB DAC is used. Needs a mode that changes the jack rate, such as `bypass-offload`. |
 | `bprate volsteps off\|<16-150>` | Finer media volume steps (Android has 15 on most phones). Off is the default and changes nothing. Saved now, applied at the next boot. |
 | `bprate extended on\|off` | Let the 3.5 mm jack be asked for 352.8 and 384 kHz (worked on an LG V30+; a trial on other phones). Off by default: the jack stays at 192 kHz or lower. USB DACs are not affected. |

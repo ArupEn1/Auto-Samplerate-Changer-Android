@@ -1,0 +1,24 @@
+- Available output devices:
+  Device 1:
+  - id:  2
+  - tag name: Earpiece
+  - type: AUDIO_DEVICE_OUT_EARPIECE                       
+  - supported encapsulation modes: 0  - supported encapsulation metadata types: 0  - Profiles:
+      Profile 0:
+          - format: AUDIO_FORMAT_PCM_16_BIT
+          - sampling rates:48000
+          - channel masks:0x0010
+  Device 2:
+  - id:  3
+  - tag name: Speaker
+  - type: AUDIO_DEVICE_OUT_SPEAKER                        
+  - supported encapsulation modes: 0  - supported encapsulation metadata types: 0  - Profiles:
+      Profile 0:
+          - format: AUDIO_FORMAT_PCM_16_BIT
+          - sampling rates:48000
+          - channel masks:0x0003
+  Device 4:
+  - type: AUDIO_DEVICE_OUT_USB_HEADSET                    
+- Available input devices:
+  Device 1:
+      - type: AUDIO_DEVICE_IN_USB_HEADSET                     

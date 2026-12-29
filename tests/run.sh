@@ -268,6 +268,26 @@ media_cmd bogus 2>/dev/null; check "media_cmd rejects unknown commands" "$?" 1
 check "default pause delay" "$(pause_delay)" "1.5"
 echo 2 > "$BP_STATE/pause_delay"; check "saved pause delay" "$(pause_delay)" "2"
 unset -f cmd input
+# pause auto: resume as soon as the audio policy lists the DAC again
+POLICY_DUMP_FILE=$FX/policy_usb_android11.txt; dac_listed && ok "dac_listed: Android 11 layout with a USB DAC" || bad "dac_listed (Android 11, USB)"
+grep -v OUT_USB "$FX/policy_usb_android11.txt" > "$T/nousb.txt"
+POLICY_DUMP_FILE=$T/nousb.txt; dac_listed && bad "dac_listed ignores a USB microphone" || ok "dac_listed ignores a USB microphone"
+printf -- '- Available output devices:\n  1. Port ID: 9; {AUDIO_DEVICE_OUT_USB_HEADSET, @:card=1;device=0}\n- Available input devices:\n' > "$T/newusb.txt"
+POLICY_DUMP_FILE=$T/newusb.txt; dac_listed && ok "dac_listed: newer {TYPE, address} layout" || bad "dac_listed (newer layout)"
+: > "$T/empty.txt"; POLICY_DUMP_FILE=$T/empty.txt; dac_listed && bad "dac_listed: unreadable dump" || ok "dac_listed: an unreadable dump is not a listed DAC"
+mkdir -p "$T/asound/card1"; echo 1234:5678 > "$T/asound/card1/usbid"; BP_ASOUND=$T/asound; echo auto > "$BP_STATE/pause_delay"; nap() { echo "$1" >> "$T/nap.log"; }
+: > "$T/nap.log"; POLICY_DUMP_FILE=$T/newusb.txt
+check "resume_wait auto: resumes at once when the DAC is listed" "$(resume_wait)|$(wc -l < "$T/nap.log" | tr -d ' ')" "when the DAC was listed|0"
+POLICY_DUMP_FILE=$T/empty.txt; check "resume_wait auto: gives up after 60 tries" "$(resume_wait)|$(wc -l < "$T/nap.log" | tr -d ' ')" "without the DAC being listed (timeout)|60"
+echo 2 > "$BP_STATE/pause_delay"; : > "$T/nap.log"; check "resume_wait: a number is still a fixed wait" "$(resume_wait)|$(cat "$T/nap.log")" "after 2 s|2"
+unset -f nap; nap() { sleep "$1" 2>/dev/null || sleep 1; }; unset BP_ASOUND POLICY_DUMP_FILE
+echo auto > "$BP_STATE/pause_delay"; check "pause_text: auto" "$(pause_text)" "auto: until the DAC is back"
+echo 2 > "$BP_STATE/pause_delay"; check "pause_text: seconds" "$(pause_text)" "2 s"
+# bprate events: which log line counts as a new track
+check "read_t_ok prints nothing, whatever the shell" "$(read_t_ok 2>&1; echo done)" "done"
+has "webui has the events switch" "$(cat "$HERE/../module/webroot/index.html")" 'data-key="events"'
+track_event "D/AudioFlinger(20367): Client defaulted notificationFrames to 5512 for frameCount 11025" && ok "track_event: new audio track" || bad "track_event (new track)"
+track_event "I/AudioFlinger(20367): systemReady" && bad "track_event ignores other lines" || ok "track_event ignores other lines"
 unset BP_MODDIR BP_STATE
 
 # WebUI

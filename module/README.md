@@ -12,8 +12,9 @@ Tested with APatch (Moto Edge 30 Fusion, Android 17) and KernelSU Next (Galaxy T
 | `bprate 44100\|48000\|88200\|96000\|176400\|192000\|352800\|384000 [force]` | set the mixer rate (checks the DAC lists it; restarts audioserver) |
 | `bprate auto on\|off` | enable/disable follow-the-track daemon |
 | `bprate mode usb-only` | least invasive mode: only the USB audio policy file is changed, the main policy (speaker, headphones, Bluetooth) is left alone. Use it if sound disappears on another output with the default mode |
-| `bprate pause on\|off\|<seconds>` | pause the player just before a rate switch and resume it after the audio server is back (default on, 1.5 s) |
+| `bprate pause on\|off\|auto\|<seconds>` | pause the player just before a rate switch and resume it after the audio server is back (default on, 1.5 s; `auto` = as soon as Android lists the DAC again) |
 | `bprate fast on\|off` | detect a new track's rate on the first poll and poll more often, so the pause comes sooner (more CPU use) |
+| `bprate events on\|off` | experimental, off by default: sleep until a player opens a new audio track instead of polling all the time (less CPU use); not used while per-output profiles are on |
 | `bprate jack on\|off` | experimental: also follow the 3.5 mm jack when no USB DAC is used (needs a mode such as `bypass-offload`) |
 | `bprate volsteps off\|<16-150>` | finer media volume steps, applied at boot (off by default; some ROMs ignore it) |
 | `bprate extended on\|off` | let the jack be asked for 352.8/384 kHz (off by default; USB DACs use their own rate list) |

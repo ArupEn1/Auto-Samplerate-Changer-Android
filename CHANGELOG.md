@@ -2,6 +2,12 @@
 
 Versions are module versions (`module/module.prop`). Nothing here is a validated release.
 
+## Unreleased
+
+### New
+- Off by default: **wait for events** (`bprate events on`). Auto-follow sleeps until Android logs that a player opened a new audio track, then polls as usual for a few rounds, instead of running `dumpsys` several times a second for as long as music plays. It still polls about every 5 s, so a phone that does not log this line only reacts later. It has a switch on the Auto tab, is not used while per-output profiles are on, and needs a shell whose `read` takes a timeout (Android's does; otherwise it keeps polling).
+- **`bprate pause auto`**: after a switch, playback resumes as soon as the audio policy lists the DAC again instead of after a fixed time. The fixed 1.5 s stays the default.
+
 ## 0.7.1
 
 ### Fixed
