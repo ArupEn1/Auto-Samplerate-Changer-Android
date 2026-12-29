@@ -7,6 +7,7 @@
 | Remove `deep_buffer` from USB routes | media landed on the 48 kHz / 16-bit thread | Pin `deep_buffer` itself (shared with speaker/headset; side effects) |
 | Restart `audioserver` to change rate | the policy is parsed at start | No lighter reload mechanism was found |
 | Poll `dumpsys media.audio_flinger` | only source of per-track rate found | `dumpsys audio`/policy dumps do not list track rates; logcat events not found reliable |
+| `bprate events on` uses a logcat line only as a wake-up, never as the source of the rate; opt-in, with a poll every 5 s as fallback | constant polling costs CPU for as long as music plays; the AudioFlinger line "Client defaulted notificationFrames" appeared when Apple Music opened a track on a BOOX Palma (Android 11) | Relying on logcat alone or turning it on by default: other Android versions and players are untested |
 | Pristine copies kept in the module | avoid reading our own overlay as input (v0.7 bug) | Reading Magisk mirrors only (path varies across Magisk variants) |
 | Abort install rather than ship an empty overlay on update | protects a working install | silent diagnostic mode (v0.3–0.7 behaviour) |
 | Boot guard: 2 strikes | one quick reboot must not disable the module | single-strike guard (v0.1–0.7) |
