@@ -408,13 +408,13 @@ function paint() {
     $("[data-prof=" + o + "]").value = i > 0 ? p.slice(0, i) : "";
     $("[data-profbits=" + o + "]").value = i > 0 ? p.slice(i + 1) : (S.bits || "32");
   });
-  const d = parseFloat(S.pause_delay || "1.5"); $("#delay").value = d; $("#delayVal").textContent = d.toFixed(1);
+  const d = parseFloat(S.pause_delay) || 1.5; $("#delay").value = d; $("#delayVal").textContent = S.pause_delay === "auto" ? "auto" : d.toFixed(1);
   $$("#rates .btn").forEach(b => { b.classList.toggle("sel", b.dataset.rate === S.rate); if (b.dataset.ext) b.style.display = S.extended === "1" ? "" : "none"; });
   $("#autoNudge").hidden = S.auto === "1";
   $("#unlockNote").hidden = !(S.unlocker === "0" && S.lockseen === "1") || unlockHidden();
   $("#stateOut").textContent = "Rate: " + S.rate + " Hz (" + S.bits + "-bit)\nMode: --" + S.mode +
     "\nAuto-follow: " + (S.auto === "1" ? "on" : "off") + " | Boot: " + (S.boot_apply === "1" ? "on" : "off") +
-    "\nPause: " + (S.pause === "1" ? "on, " + S.pause_delay + " s" : "off") + " | Fast: " + (S.fast === "1" ? "on" : "off") +
+    "\nPause: " + (S.pause === "1" ? "on, " + S.pause_delay + (S.pause_delay === "auto" ? "" : " s") : "off") + " | Fast: " + (S.fast === "1" ? "on" : "off") +
     "\nDRC: " + (S.drc === "1" ? "on" : "off") +
     "\nProfiles: " + (S.profiles === "1" ? "on" : "off") + (S.profiles === "1" ? " (usb " + (S.prof_usb || "-") + ", jack " + (S.prof_jack || "-") + ", bluetooth " + (S.prof_bt || "-") + ", other " + (S.prof_other || "-") + ")" : "");
 }

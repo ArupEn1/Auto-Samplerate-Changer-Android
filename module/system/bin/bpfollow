@@ -13,6 +13,29 @@ fail=0; jackwarn=0
 kind=""; cand=""; cand_n=0; pnext=0; pwatch=0; praw="-"; psw=0; pwin=$(date +%s); pfail=0; pbad=""
 log "bpfollow v0.7.1 started"
 
+# Waiting between polls. Default: a plain nap. With bprate events on: sleep until the system logs that a player opened a new audio track (a rate change
+# needs one), then poll normally for a few rounds. Without an event it still polls every 5 s, so a phone that does not log this line is only slower to react.
+EV=$STATE/follow.ev; ev_pid=""; burst=0
+ev_stop() { [ -n "$ev_pid" ] && kill "$ev_pid" 2>/dev/null; ev_pid=""; rm -f "$EV"; }
+ev_start() {
+  [ -n "$ev_pid" ] && kill -0 "$ev_pid" 2>/dev/null && return 0
+  rm -f "$EV"; mkfifo "$EV" || return 1
+  exec 3<>"$EV"   # read-write: the open does not block and a dead logcat never turns into an endless end-of-file
+  logcat -b main -T 1 -s AudioFlinger:D >&3 2>/dev/null & ev_pid=$!
+  burst=6
+}
+idle() {
+  if [ ! -f "$STATE/events" ]; then [ -n "$ev_pid" ] && ev_stop; nap "$1"; return; fi
+  ev_start || { nap "$1"; return; }
+  if [ "$burst" -gt 0 ]; then burst=$((burst-1)); nap "$1"; return; fi
+  ev_n=0
+  while [ $ev_n -lt 20 ] && read -r -t 5 ev_l <&3; do
+    if track_event "$ev_l"; then burst=6; break; fi
+    ev_n=$((ev_n+1))
+  done
+  while read -r -t 0.05 ev_l <&3; do :; done   # drop the rest of the burst of log lines
+}
+
 # Per-output profiles: when the output (USB DAC / jack / Bluetooth / other) is stable for two checks and its profile differs from the mode in effect, apply it.
 profile_apply() {
   pr_k=$1; pr_p=$2; pr_m="--${pr_p%%:*}"; pr_b=${pr_p##*:}
@@ -38,7 +61,7 @@ profile_apply() {
     nap 0.2; pr_q=$((pr_q+1))
   done
   log "profile $pr_k: $pr_om $pr_ob -> $pr_m $pr_b, restart $(( $(now_ms) - pr_t1 )) ms"
-  if [ "$pr_paused" = 1 ]; then nap "$(pause_delay)"; media_cmd play; log "playback resumed after $(pause_delay) s"; fi
+  if [ "$pr_paused" = 1 ]; then how=$(resume_wait); media_cmd play; log "playback resumed $how"; fi
   last=""; n=0; prev=""
 }
 profile_tick() {
@@ -74,7 +97,7 @@ while [ -f "$STATE/auto" ]; do
     # live push to the BP DAC app/widget if it is installed (background so the loop is not delayed)
     [ -d /data/user/0/com.bpdac ] && ( am broadcast -n com.bpdac/.StatusReceiver -a com.bpdac.STATUS --es line "$line" >/dev/null 2>&1 & )
   fi
-  if [ "$active" != 1 ] || [ "$trate" = multi ] || [ "$trate" = - ]; then last=""; n=0; nap 1; continue; fi
+  if [ "$active" != 1 ] || [ "$trate" = multi ] || [ "$trate" = - ]; then last=""; n=0; idle 1; continue; fi
   if [ -n "$card" ]; then want=$(pick_rate "$trate" "$card/stream0")
   else
     # jack only (experimental): needs a mode that changes the internal outputs, else switching would only restart the audio server for nothing
@@ -82,9 +105,9 @@ while [ -f "$STATE/auto" ]; do
     want=$(jack_pick_rate "$trate")
   fi
   cur=$(cat "$STATE/rate" 2>/dev/null)
-  need=2; idle=0.4; wait=0.25
-  [ -f "$STATE/fast" ] && { need=1; idle=0.12; wait=0.05; }   # fast: no confirmation poll, tighter polling (more CPU, slightly more risk of a switch on a short sound)
-  if [ -z "$want" ] || [ "$want" = "$cur" ]; then last=""; n=0; nap $idle; continue; fi
+  need=2; gap=0.4; wait=0.25
+  [ -f "$STATE/fast" ] && { need=1; gap=0.12; wait=0.05; }   # fast: no confirmation poll, tighter polling (more CPU, slightly more risk of a switch on a short sound)
+  if [ -z "$want" ] || [ "$want" = "$cur" ]; then last=""; n=0; idle $gap; continue; fi
   if [ "$want" = "$last" ]; then n=$((n+1)); else last=$want; n=1; t0=$(now_ms); fi
   [ "$n" -ge "$need" ] || { nap $wait; continue; }
   now=$(date +%s)
@@ -120,7 +143,7 @@ while [ -f "$STATE/auto" ]; do
   done
   t2=$(now_ms)
   log "track $(khz "$trate"): mixer $cur -> $want | detect $((t1-t0)) ms, restart $((t2-t1)) ms"
-  if [ "$paused" = 1 ]; then nap "$(pause_delay)"; media_cmd play; log "playback resumed after $(pause_delay) s"; fi
+  if [ "$paused" = 1 ]; then how=$(resume_wait); media_cmd play; log "playback resumed $how"; fi
   # USB only: a rate above 96 kHz that the mixer did not reach is the driver's 96 kHz lock; the WebUI then shows a hint about the unlock module
   if [ -n "$card" ] && [ "$want" -gt 96000 ]; then
     nap 1; load_probe
@@ -131,4 +154,5 @@ while [ -f "$STATE/auto" ]; do
   fi
   last=""; n=0; prev=""; nap 1
 done
+ev_stop
 rm -f "$PIDF"

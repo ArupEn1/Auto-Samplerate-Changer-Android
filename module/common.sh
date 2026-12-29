@@ -295,8 +295,27 @@ sr_run() {
     env -i PATH=$_P "$_SH" "$SR_DIR/USB_SampleRate_Changer.sh" "$@"
   fi
 }
-# Send a transport command to the active media session: pause|play (falls back to a media key event).
 pause_delay() { d=$(cat "$BP_STATE/pause_delay" 2>/dev/null); echo "${d:-1.5}"; }
+# true once the audio policy lists a USB output again, i.e. playback can resume on the DAC. Handles the Android 11 layout ("- type: AUDIO_DEVICE_OUT_USB_HEADSET")
+# and the newer "{AUDIO_DEVICE_OUT_USB_HEADSET, ...}" one. The USB mixer thread is not a usable sign: it may only open after playback starts.
+dac_listed() {
+  dump_policy | awkc '
+    /Available output devices/ { on = 1; next }
+    /Available input devices/ { on = 0 }
+    on && /AUDIO_DEVICE_OUT_USB_(DEVICE|HEADSET)/ { f = 1 }
+    END { exit !f }'
+}
+# Wait before resuming playback after a switch and print what was waited for. "auto": until the DAC is listed (at most about 6 s); a number: that many seconds.
+resume_wait() {
+  _rd=$(pause_delay)
+  if [ "$_rd" != auto ]; then nap "$_rd"; echo "after $_rd s"; return; fi
+  if [ -z "$(usb_card)" ]; then nap 1.5; echo "after 1.5 s (no USB DAC to wait for)"; return; fi
+  _rn=0; while [ $_rn -lt 60 ]; do dac_listed && { echo "when the DAC was listed"; return; }; nap 0.1; _rn=$((_rn+1)); done
+  echo "without the DAC being listed (timeout)"
+}
+# true for a log line that means a player opened a new audio track (bprate events on)
+track_event() { case "$1" in *"notificationFrames to"*) return 0 ;; *) return 1 ;; esac; }
+# Send a transport command to the active media session: pause|play (falls back to a media key event).
 media_cmd() {
   case "$1" in pause) _k=127 ;; play) _k=126 ;; *) return 1 ;; esac
   cmd media_session dispatch "$1" >/dev/null 2>&1 || input keyevent "$_k" >/dev/null 2>&1
